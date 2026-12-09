@@ -1,0 +1,17 @@
+* {
+    font-family: Verdana, Helvetica;
+}
+
+body {
+    /* background-color: rgba(73, 35, 2, 0.884); */
+    background-color: rgba(54, 0, 0, 0.966);
+}
+
+canvas {
+    display: block;
+    margin: auto;
+    margin-top: 60px;
+    border: 5px solid;
+    border-color: white;
+    background-color: black;
+}
