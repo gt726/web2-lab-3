@@ -1,6 +1,7 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
+// framerate
 const FPS = 60;
 const frameInterval = 1000 / 60;
 let gameInterval = null;
@@ -82,6 +83,7 @@ document.addEventListener("keydown", function (event) {
         initializeBricks();
 
         ballSpeedX = Math.random() < 0.5 ? -ballStartSpeed : ballStartSpeed;
+        // pokreni petlju
         gameInterval = setInterval(gameLoop, frameInterval);
     }
     // ako je igra zavrsila ponovno ju pokreni
@@ -256,20 +258,35 @@ function moveBall() {
 
 // detekcija sudara sa zidovima
 function checkWallCollision() {
-    // lijevi i desni zid
-    if (ballX + ballSize > canvas.width || ballX < 0) {
-        ballSpeedX = -ballSpeedX;
+    // lijevi zid
+    if (ballX < 0) {
+        ballX = 0;
+
+        if (ballSpeedX < 0) {
+            ballSpeedX *= -1;
+        }
+    }
+
+    // desni zid
+    if (ballX + ballSize > canvas.width) {
+        ballX = canvas.width - ballSize;
+
+        if (ballSpeedX > 0) {
+            ballSpeedX *= -1;
+        }
     }
 
     // gornji zid
     if (ballY < 0) {
-        ballSpeedY = -ballSpeedY;
+        ballY = 0;
+
+        if (ballSpeedY < 0) {
+            ballSpeedY *= -1;
+        }
     }
 }
 
-// >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-
-// odredivanje smjera iz kojeg je loptica dosla prije sudara
+// odredivanje smjera iz kojeg je loptica dosla prije sudara s ciglom ili palicom
 function checkCollisionDirection(
     objectX,
     objectY,
@@ -278,25 +295,35 @@ function checkCollisionDirection(
     previousBallX,
     previousBallY,
 ) {
+    // prethodni desni brid loptice
     let previousRight = previousBallX + ballSize;
+    // prethodni donji brid loptice
     let previousBottom = previousBallY + ballSize;
 
+    // trenutni desni brid loptice
     let currentRight = ballX + ballSize;
+    // trenutni donji brid loptice
     let currentBottom = ballY + ballSize;
 
+    // ako je loptica dosla s lijeve strane objekta
     let hitLeft = previousRight <= objectX && currentRight >= objectX;
 
+    // ako je loptica dosla s desne strane
     let hitRight =
         ballX <= objectX + objectWidth &&
         previousBallX >= objectX + objectWidth;
 
+    // ako je loptica dosla s gornje strane
     let hitTop = previousBottom <= objectY && currentBottom >= objectY;
 
+    // ako je loptica dosla s donje strane
     let hitBottom =
         previousBallY >= objectY + objectHeight &&
         ballY <= objectY + objectHeight;
 
+    // ako je loptica dosla s gornje ili donje strane
     let hitVertical = hitTop || hitBottom;
+    // ako je loptica dosla s boka
     let hitSide = hitLeft || hitRight;
 
     return { hitVertical, hitSide };
@@ -319,12 +346,17 @@ function checkPaddleCollision(previousBallX, previousBallY) {
             previousBallY,
         );
 
+        // ako je pogodak u kut, obrni smjer po obje osi
         if (hitVertical && hitSide) {
             ballSpeedX *= -1;
             ballSpeedY *= -1;
-        } else if (hitSide) {
+        }
+        // ako je pogodak u bocnu stranicu obrni smjer po x osi
+        else if (hitSide) {
             ballSpeedX *= -1;
-        } else {
+        }
+        // ako je pogodak u gornju stranu palice
+        else {
             // srediste loptice
             let ballCenter = ballX + ballSize / 2;
 
@@ -334,11 +366,13 @@ function checkPaddleCollision(previousBallX, previousBallY) {
             // udaljenost od sredista palice (-1 do 1)
             let hitPosition = (ballCenter - paddleCenter) / (paddleWidth / 2);
 
-            // kut odbijanja: 60 stupnjeva
+            // kut odbijanja (-60 do 60 stupnjeva)
             let angle = hitPosition * (Math.PI / 3);
 
+            // vektor brzine (koristen za brzinu i smjer kretanja loptice)
             let speed = Math.hypot(ballSpeedX, ballSpeedY);
 
+            // vektor brzine je hipotenuza, a krakovi su x i y komponente
             ballSpeedX = speed * Math.sin(angle);
             ballSpeedY = -speed * Math.cos(angle);
         }
@@ -351,8 +385,10 @@ function checkBrickCollision(previousBallX, previousBallY) {
         for (let j = 0; j < brickColumns; j++) {
             let brick = bricks[i][j];
 
+            // ako je cigla vec ponistena, nema sudara
             if (brick.status === 0) continue;
 
+            // ako loptica dodiruje ciglu
             if (
                 ballX <= brick.x + brickWidth &&
                 ballX + ballSize >= brick.x &&
@@ -368,21 +404,29 @@ function checkBrickCollision(previousBallX, previousBallY) {
                     previousBallY,
                 );
 
+                // ako je pogodak u kut, obrni smjer po obje osi, ubrzaj za 10%
                 if (hitSide && hitVertical) {
                     ballSpeedX *= -1;
                     ballSpeedY *= -1;
 
-                    ballSpeedX *= 1.2;
-                    ballSpeedY *= 1.2;
-                } else if (hitSide) {
+                    ballSpeedX *= 1.1;
+                    ballSpeedY *= 1.1;
+                }
+                // ako je pogodak u bocnu stranu obrni smjer po x osi
+                else if (hitSide) {
                     ballSpeedX *= -1;
-                } else if (hitVertical) {
-                    ballSpeedY = -ballSpeedY;
+                }
+                // ako je pogodak u gornju ili donju stranu
+                else if (hitVertical) {
+                    ballSpeedY *= -1;
                 }
 
+                // ponisti ciglu
                 brick.status = 0;
+                // povecaj rezultat
                 score++;
 
+                // po potrebi povecaj highscore
                 if (score > highScore) {
                     highScore = score;
 
@@ -393,36 +437,47 @@ function checkBrickCollision(previousBallX, previousBallY) {
     }
 }
 
+// ako korisnik izgubi
 function gameOver() {
+    // ako loptica izade iz ruba canvasa s donje strane
     if (ballY > canvas.height && !gameEnded) {
         gameEnded = true;
 
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+
         ctx.fillStyle = colors[4];
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.font = "bold 40px Verdana";
+
         ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2);
     }
 }
 
+// ako korisnik pobijedi
 function gameWon() {
+    // ako korisnik razbije sve cigle
     if (score === brickRows * brickColumns) {
         gameEnded = true;
 
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+
         ctx.fillStyle = colors[4];
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.font = "bold 40px Verdana";
+
         ctx.fillText("YOU WON", canvas.width / 2, canvas.height / 2);
     }
 }
 
+// resetiranje igre nakon zavrsetka
 function resetGame() {
+    // ocisti interval i zaustavi loop
     clearInterval(gameInterval);
     gameInterval = null;
 
+    // resetiraj varijable
     score = 0;
 
     gameStarted = false;
@@ -449,35 +504,39 @@ function resetGame() {
     startGame();
 }
 
+// ponavljajuca petlja igrice
 function gameLoop() {
-    if (gameEnded) {
-        clearInterval(gameInterval);
-        return;
-    }
-
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     let previousBallX = ballX;
     let previousBallY = ballY;
 
+    // pomicanje palice i loptice
     movePaddle();
     moveBall();
 
-    checkWallCollision();
+    // provjera svih sudara
     checkPaddleCollision(previousBallX, previousBallY);
+    checkWallCollision();
     checkBrickCollision(previousBallX, previousBallY);
 
+    // provjeri jel korisnik pobijedio/izgubio
     gameWon();
     gameOver();
 
+    // po potrebi zaustavi igru (pobjeda/poraz)
     if (gameEnded) {
         clearInterval(gameInterval);
+        gameInterval = null;
         return;
     }
 
+    // nacrtaj sve elemente igre
     drawBricks();
     drawPaddle();
     drawBall();
+
+    // prikaz bodova
     showStats();
 }
 
