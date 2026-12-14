@@ -192,14 +192,48 @@ function drawBricks() {
 
 // nacrtaj palicu
 function drawPaddle() {
+    // osnovna bijela boja
     ctx.fillStyle = "white";
     ctx.fillRect(paddleX, paddleY, paddleWidth, paddleHeight);
+
+    // tamniji donji i desni rub
+    ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+    ctx.fillRect(
+        paddleX,
+        paddleY + paddleHeight - shadowThickness,
+        paddleWidth,
+        shadowThickness,
+    );
+
+    ctx.fillRect(
+        paddleX + paddleWidth - shadowThickness,
+        paddleY,
+        shadowThickness,
+        paddleHeight,
+    );
 }
 
 // nacrtaj lopticu
 function drawBall() {
+    // osnovna bijela boja
     ctx.fillStyle = "white";
     ctx.fillRect(ballX, ballY, ballSize, ballSize);
+
+    // tamniji donji i desni rub
+    ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+    ctx.fillRect(
+        ballX,
+        ballY + ballSize - shadowThickness,
+        ballSize,
+        shadowThickness,
+    );
+
+    ctx.fillRect(
+        ballX + ballSize - shadowThickness,
+        ballY,
+        shadowThickness,
+        ballSize,
+    );
 }
 
 // ispis bodova
